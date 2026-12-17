@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support the server · VIP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+	:root { --bg: #0c0e10; --panel: rgba(255,255,255,.04); --line: rgba(255,255,255,.10); --text: #eeeae0; --muted: #aaa69c; --quiet: #72706a; --accent: #e89238; --red: #ce4234; --green: #70b666; }
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 Jost, system-ui, sans-serif; }
+	.wrap { max-width: 1040px; margin: 0 auto; padding: 48px 24px 64px; }
+	h1 { font-weight: 500; font-size: 34px; margin: 0 0 4px; letter-spacing: .02em; }
+	.sub { color: var(--muted); margin: 0 0 36px; }
+	h2 { font-weight: 500; font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin: 36px 0 12px; display: flex; align-items: center; gap: 12px; }
+	h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+	h2 b { color: var(--accent); font-weight: 600; }
+	.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+	.tier { background: var(--panel); border-top: 2px solid var(--c); padding: 20px 20px 16px; display: flex; flex-direction: column; }
+	.tier .name { font-size: 22px; font-weight: 600; color: var(--c); letter-spacing: .04em; }
+	.tier ul { margin: 12px 0 16px; padding-left: 18px; color: var(--muted); font-size: 15px; flex: 1; }
+	.tier li { margin: 3px 0; }
+	.tier li.plus { color: var(--text); }
+	.opts { display: flex; gap: 8px; }
+	.opt { flex: 1; background: transparent; border: 1px solid var(--line); color: var(--text); font: inherit; padding: 10px 8px; cursor: pointer; text-align: center; }
+	.opt small { display: block; color: var(--quiet); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+	.opt strong { font-size: 18px; font-weight: 600; }
+	.opt:hover { border-color: rgba(255,255,255,.3); }
+	.opt.on { border-color: var(--accent); background: rgba(232,146,56,.10); }
+	.row { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+	@media (max-width: 820px) { .row { grid-template-columns: 1fr; } }
+	label { display: block; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+	input { width: 100%; background: rgba(0,0,0,.35); border: 0; border-bottom: 1px solid rgba(255,255,255,.25); color: var(--text); font: inherit; padding: 10px 12px; outline: none; }
+	input:focus { border-bottom: 2px solid var(--accent); }
+	.hint { color: var(--quiet); font-size: 13px; margin-top: 6px; }
+	.hint.ok { color: var(--green); } .hint.bad { color: var(--red); }
+	.summary { background: var(--panel); padding: 18px 20px; }
+	.summary .line { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 4px; }
+	.summary .total { color: var(--text); font-size: 20px; font-weight: 600; margin: 8px 0 16px; display: flex; justify-content: space-between; }
+	#paypal { min-height: 50px; }
+	#paypal.off { opacity: .35; pointer-events: none; }
+	.done { display: none; background: rgba(112,182,102,.10); border-left: 3px solid var(--green); padding: 16px 20px; margin-top: 16px; }
+	.done code { font-size: 18px; color: var(--accent); user-select: all; }
+	.err { display: none; background: rgba(206,66,52,.12); border-left: 3px solid var(--red); padding: 12px 16px; margin-top: 16px; }
+	.small { color: var(--quiet); font-size: 13px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+	<h1>Support the server</h1>
+	<p class="sub">VIP keeps the server running. Every perk is cosmetic or convenience; nothing changes who wins a round.</p>
+
+	<h2><b>1</b> Pick a tier</h2>
+	<div class="tiers" id="tiers"></div>
+
+	<h2><b>2</b> Your Steam account</h2>
+	<div class="row">
+		<div>
+			<label for="sid">SteamID, SteamID64 or Steam profile link</label>
+			<input id="sid" placeholder="STEAM_0:1:12345678  or  7656119...  or  steamcommunity.com/profiles/7656119..." autocomplete="off">
+			<div class="hint" id="sidHint">Type <b>!vip</b> in game to get a link that fills this in for you.</div>
+		</div>
+		<div class="summary">
+			<div class="line"><span>Package</span><span id="sumName">Pick a tier</span></div>
+			<div class="line"><span>For</span><span id="sumSid">-</span></div>
+			<div class="total"><span>Total</span><span id="sumPrice">-</span></div>
+			<div id="paypal" class="off"></div>
+		</div>
+	</div>
+
+	<div class="done" id="done">
+		<b>Thank you!</b> Your VIP is on its way and usually shows up in game within a minute.<br>
+		If it doesn't, type <b>!redeem <code id="orderCode"></code></b> in game. Keep this code until you have your VIP.
+	</div>
+	<div class="err" id="err"></div>
+
+	<p class="small">Payments are handled by PayPal. VIP is linked to the SteamID above, so double-check it. Time stacks: buying 30 days with 10 days left gives you 40. Questions or refunds: ask staff on Discord.</p>
+</div>
+
+<script>
+// ---------------------------------------------------------------- settings
+// Your PayPal app's Client ID (developer.paypal.com > Apps & Credentials).
+// Use the Sandbox one while testing, the Live one for real payments.
+var PAYPAL_CLIENT_ID = "PASTE_CLIENT_ID_HERE";
+var CURRENCY = "USD";
+var CURRENCY_SIGN = "$";
+
+// Must match "products" in the bot's config.json (the bot checks every
+// payment against its own list, so a price here lower than there is refused).
+var PRODUCTS = {
+	vip_30:       { tier: "vip",      days: 30, price: "5.00" },
+	vip_life:     { tier: "vip",      days: 0,  price: "40.00" },
+	vipplus_30:   { tier: "vip_plus", days: 30, price: "10.00" },
+	vipplus_life: { tier: "vip_plus", days: 0,  price: "80.00" },
+	legend_30:    { tier: "legend",   days: 30, price: "20.00" },
+	legend_life:  { tier: "legend",   days: 0,  price: "150.00" }
+};
+var TIERS = [
+	{ id: "vip", name: "VIP", color: "#c0567a", perks: [
+		"VIP tag in chat and on the scoreboard",
+		"Colour chat text: {red hi}, {#ff8800 hi}",
+		"Bonus store points",
+		"VIP-only store cosmetics",
+		"Reserved slot when the server is full",
+		"VIP role on Discord"
+	] },
+	{ id: "vip_plus", name: "VIP+", color: "#50c4dc", perks: [
+		"+ Everything in VIP",
+		"+ Rainbow and glowing chat text",
+		"+ Bigger store points bonus",
+		"+ Nominate two maps",
+		"+ Announced when you join, with your own message"
+	] },
+	{ id: "legend", name: "LEGEND", color: "#ba68ec", perks: [
+		"+ Everything in VIP+",
+		"+ Biggest store points bonus",
+		"+ Your own tag and name colour",
+		"+ Custom icon and voice chat background",
+		"+ Free crate every 30 days"
+	] }
+];
+// ----------------------------------------------------------------
+
+var chosen = null, steamid = null;
+var $ = function (id) { return document.getElementById(id); };
+
+function render() {
+	var html = "";
+	TIERS.forEach(function (t) {
+		html += '<div class="tier" style="--c:' + t.color + '"><div class="name">' + t.name + '</div><ul>';
+		t.perks.forEach(function (p) {
+			var plus = p.charAt(0) === "+";
+			html += '<li' + (plus ? ' class="plus"' : '') + '>' + esc(plus ? p.slice(2) : p) + '</li>';
+		});
+		html += '</ul><div class="opts">';
+		Object.keys(PRODUCTS).forEach(function (k) {
+			var pr = PRODUCTS[k];
+			if (pr.tier !== t.id) return;
+			html += '<button class="opt" data-k="' + k + '"><small>' + (pr.days ? pr.days + " days" : "Lifetime") + '</small><strong>'
+				+ CURRENCY_SIGN + pr.price + '</strong></button>';
+		});
+		html += '</div></div>';
+	});
+	$("tiers").innerHTML = html;
+	Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (b) {
+		b.onclick = function () { chosen = b.getAttribute("data-k"); update(); };
+	});
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function tierOf(k) { var t = null; TIERS.forEach(function (x) { if (x.id === PRODUCTS[k].tier) t = x; }); return t; }
+function label(k) { var p = PRODUCTS[k]; return tierOf(k).name + (p.days ? " (" + p.days + " days)" : " (lifetime)"); }
+
+// any SteamID form -> SteamID64 string, or null
+function toSteamID64(v) {
+	v = String(v || "").trim();
+	var m = /steamcommunity\.com\/profiles\/(7656119\d{10})/i.exec(v);
+	if (m) return m[1];
+	if (/^7656119\d{10}$/.test(v)) return v;
+	m = /^STEAM_[0-5]:([01]):(\d+)$/i.exec(v);
+	if (m && typeof BigInt === "function") {
+		return (BigInt("76561197960265728") + BigInt(m[2]) * 2n + BigInt(m[1])).toString();
+	}
+	return null;
+}
+
+function update() {
+	Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (b) {
+		b.classList.toggle("on", b.getAttribute("data-k") === chosen);
+	});
+	var raw = $("sid").value;
+	steamid = toSteamID64(raw);
+	var hint = $("sidHint");
+	if (!raw.trim()) { hint.className = "hint"; hint.innerHTML = "Type <b>!vip</b> in game to get a link that fills this in for you."; }
+	else if (steamid) { hint.className = "hint ok"; hint.textContent = "SteamID64 " + steamid; }
+	else if (/steamcommunity\.com\/id\//i.test(raw)) { hint.className = "hint bad"; hint.textContent = "Custom profile links (/id/name) can't be read here. Use your SteamID, or the !vip link from in game."; }
+	else { hint.className = "hint bad"; hint.textContent = "That isn't a SteamID."; }
+	$("sumName").textContent = chosen ? label(chosen) : "Pick a tier";
+	$("sumSid").textContent = steamid || "-";
+	$("sumPrice").textContent = chosen ? CURRENCY_SIGN + PRODUCTS[chosen].price + " " + CURRENCY : "-";
+	$("paypal").className = (chosen && steamid) ? "" : "off";
+}
+
+function showError(text) { var e = $("err"); e.textContent = text; e.style.display = "block"; }
+
+function loadPayPal() {
+	if (PAYPAL_CLIENT_ID.indexOf("PASTE") === 0) { showError("Payments aren't set up yet (no PayPal Client ID on this page)."); return; }
+	var s = document.createElement("script");
+	s.src = "https://www.paypal.com/sdk/js?client-id=" + encodeURIComponent(PAYPAL_CLIENT_ID) + "&currency=" + CURRENCY + "&intent=capture";
+	s.onload = function () {
+		paypal.Buttons({
+			style: { color: "gold", shape: "rect", label: "pay", height: 45 },
+			onClick: function (data, actions) {
+				if (!chosen || !steamid) { showError("Pick a tier and enter your SteamID first."); return actions.reject(); }
+				$("err").style.display = "none";
+				return actions.resolve();
+			},
+			createOrder: function (data, actions) {
+				var p = PRODUCTS[chosen];
+				return actions.order.create({
+					purchase_units: [{
+						custom_id: steamid + ":" + chosen,
+						description: label(chosen) + " for SteamID " + steamid,
+						amount: { currency_code: CURRENCY, value: p.price }
+					}],
+					application_context: { shipping_preference: "NO_SHIPPING" }
+				});
+			},
+			onApprove: function (data, actions) {
+				return actions.order.capture().then(function (order) {
+					$("orderCode").textContent = order.id || data.orderID;
+					$("done").style.display = "block";
+					$("done").scrollIntoView({ behavior: "smooth" });
+				});
+			},
+			onError: function (err) { showError("PayPal had a problem: " + (err && err.message ? err.message : err) + ". You weren't charged unless PayPal says so."); }
+		}).render("#paypal");
+	};
+	s.onerror = function () { showError("Couldn't load PayPal. Turn off blockers for this page and reload."); };
+	document.head.appendChild(s);
+}
+
+render();
+var q = /[?&]steamid=(\d{17})/.exec(location.search);
+if (q) $("sid").value = q[1];
+$("sid").oninput = update;
+update();
+loadPayPal();
+</script>
+</body>
+</html>
